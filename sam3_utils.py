@@ -39,7 +39,6 @@ def get_mask_from_points(image_path, positive, negative=()):
     masks = processor.post_process_masks(
         outputs.pred_masks.cpu(),
         inputs["original_sizes"].cpu(),
-        inputs["reshaped_input_sizes"].cpu()
     )[0]
 
     return masks[0, 0].numpy().astype(bool)
@@ -69,7 +68,6 @@ def get_mask_from_box(image_path, box):
     masks = processor.post_process_masks(
         outputs.pred_masks.cpu(),
         inputs["original_sizes"],
-        inputs["reshaped_input_sizes"].cpu()
     )[0]
 
     return masks[0, 0].numpy().astype(bool)
