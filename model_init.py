@@ -15,9 +15,6 @@ def load_model():
     global point_model, point_processor, text_model, text_processor
     point_model = point_processor = None
     text_model = text_processor = None
-    
-    login(token=UserSecretsClient().get_secret("HF_TOKEN"))
-
     model_id = "facebook/sam3"
     device = "cuda" if torch.cuda.is_available() else "cpu"
     dtype = torch.float16 if device == "cuda" else torch.float32
