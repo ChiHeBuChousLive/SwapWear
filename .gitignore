@@ -1,3 +1,6 @@
+<<<<<<< HEAD
+__pycache__/
+=======
 
 # ==========================================
 # Python
@@ -81,3 +84,4 @@ token.txt
 .DS_Store
 Thumbs.db
 desktop.ini
+>>>>>>> 682c4fba60b62c72c9e030aaab7eba4e0f1efa47
