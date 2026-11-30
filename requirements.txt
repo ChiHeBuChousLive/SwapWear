@@ -1,0 +1,30 @@
+# ==========================================
+# SwapWear - Python Dependencies
+# ==========================================
+
+# Deep Learning
+# Install the appropriate CUDA build separately if needed.
+torch
+torchvision
+
+# Hugging Face / Diffusion Models
+diffusers
+transformers
+accelerate
+safetensors
+huggingface-hub
+
+# Image Processing
+pillow
+numpy
+opencv-python
+matplotlib
+scipy
+
+# Segmentation (SAM3)
+# Sam3Model and Sam3Processor require a compatible
+# Transformers version.
+# Install/check against the SAM3 model requirements.
+
+# Utilities
+tqdm
