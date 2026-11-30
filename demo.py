@@ -300,10 +300,7 @@ def build_demo():
         st = gr.State(new_state())
         with gr.Row():
             with gr.Column(scale=3):
-                gr.Markdown(f"# {TITLE}\n"
-                            "1MD049 Contemporary Methods in Visual Data "
-                            "Processing, Uppsala University, Group A",
-                            elem_id="header")
+                gr.Markdown(f"# {TITLE}", elem_id="header")
             with gr.Column(scale=1):
                 gr.Markdown(_backend_status(), elem_id="status")
 
