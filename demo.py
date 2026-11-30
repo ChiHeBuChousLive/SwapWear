@@ -245,48 +245,115 @@ def on_try_on(st, garment, prompt, seed):
     if st["image"] is None:
         raise gr.Error("Upload a person image first.")
     if st["mask"] is None or not st["mask"].any():
-        raise gr.Error("Make a garment mask first (step 2).")
+        raise gr.Error("Make a garment mask first.")
     if garment is None:
-        raise gr.Error("Upload a reference garment image (step 3).")
+        raise gr.Error("Upload a reference garment image.")
     return run_try_on(_get_pipe(), st["image"], garment.convert("RGB"),
                       st["mask"], prompt=prompt, seed=int(seed))
 
 
 def _backend_status():
     def tag(ok):
-        return "real" if ok else "stub"
-    return (f"Backends: segmentation **{tag(HAS_SAM3)}**, "
-            f"refinement **{tag(HAS_REFINE)}**, try-on **{tag(HAS_TRYON)}**")
+        return "loaded" if ok else "stub"
+    return (f"Backends: segmentation ({tag(HAS_SAM3)}), "
+            f"refinement ({tag(HAS_REFINE)}), try-on ({tag(HAS_TRYON)})")
 
 
 # ---------------------------------------------------------------------------
 # Layout
 # ---------------------------------------------------------------------------
+TITLE = "SwapWear: Garment Try-on with SAM 3 + SDXL Inpainting"
+
+# Neutral black / white / grey theme. In Gradio 6 the theme and css are
+# passed to launch(), not to gr.Blocks().
+THEME = gr.themes.Monochrome(
+    primary_hue="neutral",
+    secondary_hue="neutral",
+    neutral_hue="neutral",
+    radius_size="sm",
+    font=[gr.themes.Font(f) for f in ("Helvetica Neue", "Helvetica", "Arial", "sans-serif")],
+    font_mono=[gr.themes.Font(f) for f in ("Menlo", "Consolas", "monospace")],
+)
+
+CSS = """
+.gradio-container { max-width: 1840px !important; margin: 0 auto;
+                    padding: 0 24px !important; }
+#header h1 { font-weight: 600; margin: 0.2em 0 0.1em 0; }
+#header p { color: #555; margin: 0; }
+.dark #header p { color: #aaa; }
+#status p { font-size: 0.85em; color: #777; text-align: right; margin-top: 1.2em; }
+.section-label h3 { font-size: 0.9em; font-weight: 600;
+                    text-transform: uppercase; letter-spacing: 0.05em;
+                    border-bottom: 1px solid #ccc; padding-bottom: 0.3em;
+                    margin: 0.4em 0 0.1em 0; }
+footer { display: none !important; }
+"""
+
+# Image heights tuned so the whole UI fits on a 1080p laptop / projector
+# screen without scrolling.
+INPUT_H = 230
+VIEW_H = 520
+
+
 def build_demo():
     with gr.Blocks(title="SwapWear") as demo:
         st = gr.State(new_state())
-        gr.Markdown("## SwapWear: SAM 3 garment segmentation + virtual try-on")
-        gr.Markdown(_backend_status())
         with gr.Row():
-            with gr.Column():
-                person = gr.Image(type="pil", label="1. Person image (upload)")
-                canvas = gr.Image(type="pil", label="2. Click here to prompt SAM 3",
-                                  interactive=False)
-                mode = gr.Radio(["points", "box", "text", "text + points"],
-                                value="points", label="Prompt mode")
-                point_label = gr.Radio(["positive", "negative"], value="positive",
-                                       label="Point label (points modes)")
-                text = gr.Textbox(value="dress", label="Text prompt (text modes)")
-                dilate = gr.Slider(0, 30, value=5, step=1, label="Mask dilation (px)")
+            with gr.Column(scale=3):
+                gr.Markdown(f"# {TITLE}\n"
+                            "1MD049 Contemporary Methods in Visual Data "
+                            "Processing, Uppsala University, Group A",
+                            elem_id="header")
+            with gr.Column(scale=1):
+                gr.Markdown(_backend_status(), elem_id="status")
+
+        # Three columns, left to right in pipeline order:
+        # inputs + prompts  ->  SAM 3 mask  ->  SDXL inpainting result
+        with gr.Row(equal_height=False):
+            # ---- 1. Inputs and segmentation prompt ----------------------
+            with gr.Column(scale=4, min_width=360):
+                gr.Markdown("### 1  Input", elem_classes="section-label")
                 with gr.Row():
-                    seg_btn = gr.Button("Segment")
-                    reset_btn = gr.Button("Reset prompts")
-            with gr.Column():
-                garment = gr.Image(type="pil", label="3. Reference garment")
-                prompt = gr.Textbox(label="Optional text prompt for generation")
-                seed = gr.Number(value=0, precision=0, label="Seed")
-                tryon_btn = gr.Button("4. Try on", variant="primary")
-                result = gr.Image(type="pil", label="Result")
+                    person = gr.Image(type="pil", label="Person image",
+                                      height=INPUT_H)
+                    garment = gr.Image(type="pil", label="Reference garment",
+                                       height=INPUT_H)
+                gr.Markdown("### Segmentation prompt",
+                            elem_classes="section-label")
+                with gr.Row():
+                    mode = gr.Radio(["points", "box", "text", "text + points"],
+                                    value="points", label="Prompt mode",
+                                    scale=3)
+                    point_label = gr.Radio(["positive", "negative"],
+                                           value="positive",
+                                           label="Point label", scale=2)
+                with gr.Row():
+                    text = gr.Textbox(value="dress", label="Text prompt",
+                                      scale=1)
+                    dilate = gr.Slider(0, 30, value=5, step=1,
+                                       label="Mask dilation (px)", scale=1)
+
+            # ---- 2. SAM 3 mask ------------------------------------------
+            with gr.Column(scale=5, min_width=360):
+                gr.Markdown("### 2  Mask (SAM 3)", elem_classes="section-label")
+                canvas = gr.Image(type="pil", interactive=False, height=VIEW_H,
+                                  label="Mask preview (click to add prompts)")
+                with gr.Row():
+                    seg_btn = gr.Button("Segment", variant="secondary")
+                    reset_btn = gr.Button("Reset prompts", variant="secondary")
+
+            # ---- 3. Try-on result ---------------------------------------
+            with gr.Column(scale=5, min_width=360):
+                gr.Markdown("### 3  Result (SDXL inpainting)",
+                            elem_classes="section-label")
+                result = gr.Image(type="pil", label="Try-on result",
+                                  height=VIEW_H)
+                with gr.Row():
+                    prompt = gr.Textbox(label="Inpainting prompt (optional)",
+                                        scale=3)
+                    seed = gr.Number(value=0, precision=0, label="Seed",
+                                     scale=1, min_width=80)
+                tryon_btn = gr.Button("Run try-on", variant="primary")
 
         person.upload(on_upload, person, [st, canvas, result])
         canvas.select(on_click, [st, mode, point_label, text, dilate], [st, canvas])
@@ -299,7 +366,7 @@ def build_demo():
 
 def launch_demo(share=True):
     # share=True gives a public *.gradio.live URL, which Kaggle needs.
-    build_demo().queue().launch(share=share, debug=True)
+    build_demo().queue().launch(share=share, debug=True, theme=THEME, css=CSS)
 
 
 if __name__ == "__main__":
